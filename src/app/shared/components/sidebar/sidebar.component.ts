@@ -19,7 +19,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
           </div>
           @if (isOpen()) {
             <div class="flex flex-col overflow-hidden transition-opacity duration-200">
-              <span class="font-bold text-white text-base tracking-tight truncate">EmpPulse HQ</span>
+              <span class="font-bold text-white text-base tracking-tight truncate">EmpPulse Prashant Reviewing</span>
               <span class="text-xs text-indigo-400 font-medium">Enterprise Portal</span>
             </div>
           }
