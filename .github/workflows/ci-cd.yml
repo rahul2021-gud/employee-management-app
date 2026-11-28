@@ -1,0 +1,75 @@
+name: CI / CD Pipeline
+
+on:
+  push:
+    branches:
+      - master
+      - 'feature/**'
+  pull_request:
+    branches:
+      - master
+  # Allows triggering the workflow manually from the GitHub UI Actions tab
+  workflow_dispatch:
+
+# Required permissions for GitHub Pages deployment
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Prevent concurrent deployments to avoid collision
+concurrency:
+  group: 'pages'
+  cancel-in-progress: false
+
+jobs:
+  # =========================================================================
+  # 1. CI (Continuous Integration): Verifies and builds on EVERY push & PR
+  # =========================================================================
+  build-and-verify:
+    name: Build & Verify (CI)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js (v20)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Clean Install Dependencies
+        run: npm ci
+
+      - name: Build Angular Application (Production)
+        run: npx ng build --base-href /employee-management-app/
+
+      - name: Setup SPA 404 Routing for GitHub Pages
+        run: cp dist/employee-management-app/browser/index.html dist/employee-management-app/browser/404.html
+
+      # Only upload the deployment bundle if we are on the master branch
+      - name: Upload Artifact for Deployment
+        if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/employee-management-app/browser
+
+  # =========================================================================
+  # 2. CD (Continuous Deployment): Deploys to GitHub Pages ONLY on 'master'
+  # =========================================================================
+  deploy-to-pages:
+    name: Deploy to GitHub Pages (CD)
+    needs: build-and-verify
+    if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
