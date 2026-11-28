@@ -76,11 +76,11 @@ export class EmployeeMockService implements EmployeeService {
 
     this.loadingSignal.set(true);
 
-    // Fetch initial static fixtures from public/data/
-    this.http.get<Department[]>('/data/departments.json').subscribe({
+    // Fetch initial static fixtures from public/data/ (using relative path for base-href compatibility)
+    this.http.get<Department[]>('data/departments.json').subscribe({
       next: (depts) => {
         this.departmentsSignal.set(depts);
-        this.http.get<Employee[]>('/data/employees.json').subscribe({
+        this.http.get<Employee[]>('data/employees.json').subscribe({
           next: (emps) => {
             this.employeesSignal.set(emps);
             this.persistToStorage();
