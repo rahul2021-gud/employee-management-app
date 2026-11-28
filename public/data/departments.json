@@ -1,0 +1,44 @@
+[
+  {
+    "id": "dept-1",
+    "name": "Engineering",
+    "code": "ENG",
+    "icon": "code",
+    "description": "Full-stack software engineering, architecture, and cloud operations."
+  },
+  {
+    "id": "dept-2",
+    "name": "Product & Design",
+    "code": "PRD",
+    "icon": "palette",
+    "description": "Product strategy, UI/UX design, user research, and prototyping."
+  },
+  {
+    "id": "dept-3",
+    "name": "Quality Assurance",
+    "code": "QA",
+    "icon": "shield-check",
+    "description": "Automated testing, performance benchmarking, and software quality."
+  },
+  {
+    "id": "dept-4",
+    "name": "Human Resources",
+    "code": "HR",
+    "icon": "users",
+    "description": "Talent acquisition, culture, employee engagement, and payroll."
+  },
+  {
+    "id": "dept-5",
+    "name": "Finance & Legal",
+    "code": "FIN",
+    "icon": "dollar-sign",
+    "description": "Budget forecasting, compliance, accounting, and financial planning."
+  },
+  {
+    "id": "dept-6",
+    "name": "Sales & Marketing",
+    "code": "MKT",
+    "icon": "trending-up",
+    "description": "Growth, client enterprise acquisition, brand identity, and events."
+  }
+]
