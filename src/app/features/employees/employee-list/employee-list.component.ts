@@ -1,40 +1,124 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { CurrencyPipe, CommonModule } from '@angular/common';
-import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators, FormArray } from '@angular/forms';
+import { CommonModule } from '@angular/common';
+import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { EmployeeService } from '../../../core/services/employee.service';
+import { AuthService } from '../../../core/services/auth.service';
 import { Employee } from '../../../core/models/employee.model';
-import { ShortNamePipe } from '../../../shared/pipes/short-name.pipe';
-import { HoverElevateDirective } from '../../../shared/directives/hover-elevate.directive';
+
+// Structural Directive for RBAC
+import { HasRoleDirective } from '../../../shared/directives/has-role.directive';
+
+// Generic Dumb Presentation Components
+import { EmployeeTableComponent } from '../../../generic/table/employee-table.component';
+import { EmployeeCardGridComponent } from '../../../generic/card-grid/employee-card-grid.component';
+import { ModalComponent } from '../../../generic/modal/modal.component';
 
 @Component({
   selector: 'app-employee-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, ShortNamePipe, HoverElevateDirective, CurrencyPipe],
+  imports: [
+    CommonModule,
+    FormsModule,
+    ReactiveFormsModule,
+    EmployeeTableComponent,
+    EmployeeCardGridComponent,
+    ModalComponent,
+    HasRoleDirective,
+  ],
   template: `
     <div class="space-y-6 animate-fadeIn">
-      <!-- Page Header -->
+      <!-- Page Header with Smart Controls & Role Selector -->
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h2 class="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">Employee Directory</h2>
+          <div class="flex items-center gap-3">
+            <h2 class="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+              Employee Directory
+            </h2>
+            <!-- Role Indicator Pill -->
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800">
+              Role: {{ authService.currentRole() }}
+            </span>
+          </div>
           <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Manage your workforce, filter by department, search in real-time, and add or edit talent profiles.
+            Manage your workforce, filter by department, search in real-time, and view talent profiles.
           </p>
         </div>
 
-        <button
-          (click)="openModal()"
-          class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-md shadow-indigo-600/30 transition-all hover:scale-[1.02] shrink-0">
-          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
-          </svg>
-          Add New Employee
-        </button>
+        <!-- Action Controls: Role Switcher Demo, View Toggle, Add Button -->
+        <div class="flex items-center gap-3 flex-wrap">
+          
+          <!-- Role Switcher (Simulates RBAC for Admin vs Employee) -->
+          <div class="flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold">
+            <span class="px-2 text-slate-400">View as:</span>
+            <button
+              (click)="authService.switchRole('ADMIN')"
+              [class.bg-white]="authService.currentRole() === 'ADMIN'"
+              [class.dark:bg-slate-700]="authService.currentRole() === 'ADMIN'"
+              [class.shadow-xs]="authService.currentRole() === 'ADMIN'"
+              [class.text-indigo-600]="authService.currentRole() === 'ADMIN'"
+              [class.dark:text-white]="authService.currentRole() === 'ADMIN'"
+              class="px-2.5 py-1 rounded-lg text-slate-600 dark:text-slate-300 transition-all cursor-pointer">
+              Admin
+            </button>
+            <button
+              (click)="authService.switchRole('EMPLOYEE')"
+              [class.bg-white]="authService.currentRole() === 'EMPLOYEE'"
+              [class.dark:bg-slate-700]="authService.currentRole() === 'EMPLOYEE'"
+              [class.shadow-xs]="authService.currentRole() === 'EMPLOYEE'"
+              [class.text-indigo-600]="authService.currentRole() === 'EMPLOYEE'"
+              [class.dark:text-white]="authService.currentRole() === 'EMPLOYEE'"
+              class="px-2.5 py-1 rounded-lg text-slate-600 dark:text-slate-300 transition-all cursor-pointer">
+              Employee
+            </button>
+          </div>
+
+          <!-- View Toggle (Table vs Grid) -->
+          <div class="flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700">
+            <button
+              (click)="viewMode.set('table')"
+              [class.bg-white]="viewMode() === 'table'"
+              [class.dark:bg-slate-700]="viewMode() === 'table'"
+              [class.shadow-xs]="viewMode() === 'table'"
+              [class.text-indigo-600]="viewMode() === 'table'"
+              [class.dark:text-white]="viewMode() === 'table'"
+              class="p-2 rounded-lg text-slate-500 hover:text-slate-800 dark:hover:text-white transition-all cursor-pointer"
+              title="Table View">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16"/>
+              </svg>
+            </button>
+            <button
+              (click)="viewMode.set('grid')"
+              [class.bg-white]="viewMode() === 'grid'"
+              [class.dark:bg-slate-700]="viewMode() === 'grid'"
+              [class.shadow-xs]="viewMode() === 'grid'"
+              [class.text-indigo-600]="viewMode() === 'grid'"
+              [class.dark:text-white]="viewMode() === 'grid'"
+              class="p-2 rounded-lg text-slate-500 hover:text-slate-800 dark:hover:text-white transition-all cursor-pointer"
+              title="Grid Card View">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Add Employee Button: Governed by *appHasRole -->
+          <button
+            *appHasRole="['ADMIN', 'HR']"
+            (click)="openModal()"
+            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-md shadow-indigo-600/30 transition-all hover:scale-[1.02] shrink-0 cursor-pointer">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+            </svg>
+            Add Employee
+          </button>
+        </div>
       </div>
 
       <!-- Search & Filter Controls -->
-      <div class="p-4 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col md:flex-row items-center gap-4">
+      <div class="p-4 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col md:flex-row md:items-center gap-4 flex-wrap">
         <!-- Search Input -->
-        <div class="relative w-full md:w-96">
+        <div class="relative w-full md:w-80">
           <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
@@ -50,7 +134,7 @@ import { HoverElevateDirective } from '../../../shared/directives/hover-elevate.
         </div>
 
         <!-- Department Filter -->
-        <div class="w-full md:w-56">
+        <div class="w-full sm:w-52">
           <select
             [value]="selectedDept()"
             (change)="onDeptChange($event)"
@@ -63,7 +147,7 @@ import { HoverElevateDirective } from '../../../shared/directives/hover-elevate.
         </div>
 
         <!-- Status Filter -->
-        <div class="w-full md:w-48">
+        <div class="w-full sm:w-44">
           <select
             [value]="selectedStatus()"
             (change)="onStatusChange($event)"
@@ -76,231 +160,159 @@ import { HoverElevateDirective } from '../../../shared/directives/hover-elevate.
         </div>
 
         <!-- Count indicator -->
-        <div class="ml-auto text-xs font-semibold text-slate-500 shrink-0">
-          Showing {{ filteredEmployees().length }} of {{ employees().length }}
+        <div class="md:ml-auto text-xs font-semibold text-slate-500 dark:text-slate-400 py-1.5 px-3 rounded-lg bg-slate-50 dark:bg-slate-900/60 border border-slate-200/60 dark:border-slate-700/60 shrink-0">
+          Showing {{ filteredEmployees().length }} of {{ employees().length }} employees
         </div>
       </div>
 
-      <!-- Employee Data Table -->
-      <div class="rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
-        <div class="overflow-x-auto">
-          <table class="w-full text-left text-sm text-slate-600 dark:text-slate-300">
-            <thead class="bg-slate-50/80 dark:bg-slate-900/60 text-xs uppercase font-bold text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700/80">
-              <tr>
-                <th class="px-6 py-4">Employee</th>
-                <th class="px-6 py-4">Department & Role</th>
-                <th class="px-6 py-4">Skills</th>
-                <th class="px-6 py-4">Salary</th>
-                <th class="px-6 py-4">Status</th>
-                <th class="px-6 py-4 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100 dark:divide-slate-700/60">
-              @for (emp of filteredEmployees(); track emp.id) {
-                <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-750/50 transition-colors group">
-                  <!-- Name & Avatar -->
-                  <td class="px-6 py-4">
-                    <div class="flex items-center gap-3">
-                      <img
-                        [src]="emp.avatar"
-                        [alt]="emp.firstName"
-                        class="w-10 h-10 rounded-full object-cover ring-2 ring-indigo-500/20 shrink-0"
-                      />
-                      <div>
-                        <div class="font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
-                          {{ emp.firstName }} {{ emp.lastName }}
-                        </div>
-                        <div class="text-xs text-slate-400">{{ emp.email }}</div>
-                      </div>
-                    </div>
-                  </td>
-
-                  <!-- Department & Role -->
-                  <td class="px-6 py-4">
-                    <div class="font-semibold text-slate-800 dark:text-slate-200">{{ emp.jobTitle }}</div>
-                    <div class="text-xs text-indigo-600 dark:text-indigo-400 font-medium">{{ emp.departmentName }}</div>
-                  </td>
-
-                  <!-- Skills badges -->
-                  <td class="px-6 py-4">
-                    <div class="flex flex-wrap gap-1 max-w-xs">
-                      @for (skill of emp.skills.slice(0, 3); track skill) {
-                        <span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 text-[11px] font-medium">
-                          {{ skill }}
-                        </span>
-                      }
-                      @if (emp.skills.length > 3) {
-                        <span class="px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-700 text-slate-500 text-[11px]">
-                          +{{ emp.skills.length - 3 }}
-                        </span>
-                      }
-                    </div>
-                  </td>
-
-                  <!-- Salary -->
-                  <td class="px-6 py-4 font-semibold text-slate-900 dark:text-white">
-                    {{ emp.salary | currency:'USD':'symbol':'1.0-0' }}
-                  </td>
-
-                  <!-- Status with toggle button -->
-                  <td class="px-6 py-4">
-                    <button
-                      (click)="toggleStatus(emp.id)"
-                      [title]="'Click to toggle status (Currently ' + emp.status + ')'"
-                      [class]="emp.status === 'Active' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-800' : (emp.status === 'On Leave' ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-400 border border-amber-300 dark:border-amber-800' : 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-600')"
-                      class="px-2.5 py-1 rounded-full text-xs font-semibold cursor-pointer hover:opacity-80 transition-opacity">
-                      {{ emp.status }}
-                    </button>
-                  </td>
-
-                  <!-- Action buttons -->
-                  <td class="px-6 py-4 text-right">
-                    <div class="flex items-center justify-end gap-2">
-                      <button
-                        (click)="editEmployee(emp)"
-                        class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-slate-700 transition-colors"
-                        title="Edit Details">
-                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                          <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
-                        </svg>
-                      </button>
-
-                      <button
-                        (click)="deleteEmployee(emp.id, emp.firstName)"
-                        class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-slate-700 transition-colors"
-                        title="Delete Employee">
-                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                          <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                        </svg>
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              } @empty {
-                <tr>
-                  <td colspan="6" class="px-6 py-12 text-center text-slate-400">
-                    <div class="flex flex-col items-center justify-center">
-                      <svg class="w-12 h-12 text-slate-300 dark:text-slate-600 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
-                      </svg>
-                      <p class="font-semibold text-slate-600 dark:text-slate-300">No employees match your search criteria</p>
-                      <p class="text-xs text-slate-400 mt-1">Try clearing filters or adding a new employee record.</p>
-                    </div>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
+      <!-- Presentational / Dumb Component Layer with clean separation gap -->
+      <div class="pt-2">
+        @if (viewMode() === 'table') {
+          <!-- Generic Table Component -->
+          <app-employee-table
+            [employees]="filteredEmployees()"
+            (edit)="editEmployee($event)"
+            (delete)="deleteEmployee($event)"
+            (toggleStatus)="toggleStatus($event)">
+          </app-employee-table>
+        } @else {
+          <!-- Generic Card Grid Component -->
+          <app-employee-card-grid
+            [employees]="filteredEmployees()"
+            (edit)="editEmployee($event)"
+            (delete)="deleteEmployee($event)"
+            (toggleStatus)="toggleStatus($event)">
+          </app-employee-card-grid>
+        }
       </div>
 
-      <!-- Add / Edit Modal Drawer -->
-      @if (isModalOpen()) {
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
-          <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 animate-scaleUp">
-            
-            <div class="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-700">
-              <h3 class="text-lg font-bold text-slate-900 dark:text-white">
-                {{ editingId() ? 'Edit Employee Details' : 'Add New Employee' }}
-              </h3>
-              <button (click)="closeModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
-                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
+      <!-- Generic Modal Dialog Component with Form Content Projection -->
+      <app-modal
+        [isOpen]="isModalOpen()"
+        [title]="editingId() ? 'Edit Employee Profile' : 'Add New Employee Profile'"
+        (close)="closeModal()">
+        
+        <form [formGroup]="empForm" (ngSubmit)="saveEmployee()" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">First Name *</label>
+              <input
+                type="text"
+                formControlName="firstName"
+                class="w-full px-3.5 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500"
+              />
             </div>
-
-            <form [formGroup]="empForm" (ngSubmit)="saveEmployee()" class="mt-4 space-y-4">
-              <!-- Name fields -->
-              <div class="grid grid-cols-2 gap-4">
-                <div>
-                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">First Name *</label>
-                  <input formControlName="firstName" type="text" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
-                </div>
-                <div>
-                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Last Name *</label>
-                  <input formControlName="lastName" type="text" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
-                </div>
-              </div>
-
-              <!-- Email & Phone -->
-              <div class="grid grid-cols-2 gap-4">
-                <div>
-                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Work Email *</label>
-                  <input formControlName="email" type="email" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
-                </div>
-                <div>
-                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Phone Number</label>
-                  <input formControlName="phone" type="text" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
-                </div>
-              </div>
-
-              <!-- Department & Job Title -->
-              <div class="grid grid-cols-2 gap-4">
-                <div>
-                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Department *</label>
-                  <select formControlName="departmentName" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500 focus:outline-none">
-                    @for (dept of departments(); track dept.id) {
-                      <option [value]="dept.name">{{ dept.name }}</option>
-                    }
-                  </select>
-                </div>
-                <div>
-                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Job Title *</label>
-                  <input formControlName="jobTitle" type="text" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
-                </div>
-              </div>
-
-              <!-- Salary & Status -->
-              <div class="grid grid-cols-2 gap-4">
-                <div>
-                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Annual Salary ($) *</label>
-                  <input formControlName="salary" type="number" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
-                </div>
-                <div>
-                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Status</label>
-                  <select formControlName="status" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500 focus:outline-none">
-                    <option value="Active">Active</option>
-                    <option value="On Leave">On Leave</option>
-                    <option value="Inactive">Inactive</option>
-                  </select>
-                </div>
-              </div>
-
-              <!-- Skills (Comma-separated for simplicity in modal) -->
-              <div>
-                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Skills (comma-separated)</label>
-                <input formControlName="skillsString" placeholder="Angular, C#, SQL, Azure" type="text" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
-              </div>
-
-              <!-- Action buttons -->
-              <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-700">
-                <button
-                  type="button"
-                  (click)="closeModal()"
-                  class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  [disabled]="empForm.invalid"
-                  class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed shadow-md shadow-indigo-600/30 transition-all">
-                  {{ editingId() ? 'Update Employee' : 'Create Profile' }}
-                </button>
-              </div>
-            </form>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Last Name *</label>
+              <input
+                type="text"
+                formControlName="lastName"
+                class="w-full px-3.5 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
           </div>
-        </div>
-      }
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Email *</label>
+              <input
+                type="email"
+                formControlName="email"
+                class="w-full px-3.5 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Phone</label>
+              <input
+                type="text"
+                formControlName="phone"
+                class="w-full px-3.5 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Department *</label>
+              <select
+                formControlName="departmentName"
+                class="w-full px-3.5 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500">
+                @for (dept of departments(); track dept.id) {
+                  <option [value]="dept.name">{{ dept.name }}</option>
+                }
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Job Title *</label>
+              <input
+                type="text"
+                formControlName="jobTitle"
+                class="w-full px-3.5 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Annual Salary ($) *</label>
+              <input
+                type="number"
+                formControlName="salary"
+                class="w-full px-3.5 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Status *</label>
+              <select
+                formControlName="status"
+                class="w-full px-3.5 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500">
+                <option value="Active">Active</option>
+                <option value="On Leave">On Leave</option>
+                <option value="Inactive">Inactive</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Skills (comma-separated)</label>
+            <input
+              type="text"
+              formControlName="skillsString"
+              placeholder="e.g. Angular, TypeScript, C#, Docker"
+              class="w-full px-3.5 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500"
+            />
+          </div>
+
+          <!-- Modal Actions Footer -->
+          <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-700">
+            <button
+              (click)="closeModal()"
+              type="button"
+              class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-semibold text-sm hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer">
+              Cancel
+            </button>
+            <button
+              type="submit"
+              [disabled]="empForm.invalid"
+              class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-semibold text-sm shadow-md shadow-indigo-600/30 transition-all cursor-pointer">
+              {{ editingId() ? 'Save Changes' : 'Create Profile' }}
+            </button>
+          </div>
+        </form>
+      </app-modal>
     </div>
   `,
 })
 export class EmployeeListComponent {
   private empService = inject(EmployeeService);
+  readonly authService = inject(AuthService);
   private fb = inject(FormBuilder);
 
   readonly employees = this.empService.employees;
   readonly departments = this.empService.departments;
+
+  // View Mode: 'table' or 'grid'
+  viewMode = signal<'table' | 'grid'>('table');
 
   // Reactive Filter Signals
   searchTerm = signal<string>('');
@@ -366,9 +378,9 @@ export class EmployeeListComponent {
     this.empService.toggleStatus(id).subscribe();
   }
 
-  deleteEmployee(id: string, name: string): void {
-    if (confirm(`Are you sure you want to delete ${name}?`)) {
-      this.empService.delete(id).subscribe();
+  deleteEmployee(emp: Employee): void {
+    if (confirm(`Are you sure you want to delete ${emp.firstName} ${emp.lastName}?`)) {
+      this.empService.delete(emp.id).subscribe();
     }
   }
 

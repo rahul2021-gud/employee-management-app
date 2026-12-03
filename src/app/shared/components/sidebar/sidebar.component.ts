@@ -1,5 +1,6 @@
-import { Component, input, output } from '@angular/core';
+import { Component, input, output, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
+import { AuthService } from '../../../core/services/auth.service';
 
 @Component({
   selector: 'app-sidebar',
@@ -59,7 +60,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
         <button
           (click)="toggleCollapse.emit()"
           type="button"
-          class="w-full flex items-center justify-center p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 text-xs font-medium transition-colors">
+          class="w-full flex items-center justify-center p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 text-xs font-medium transition-colors cursor-pointer">
           <svg class="w-5 h-5 transition-transform" [class.rotate-180]="!isOpen()" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M11 19l-7-7 7-7m8 14l-7-7 7-7"/>
           </svg>
@@ -68,14 +69,17 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
           }
         </button>
 
+        <!-- Current User Profile from JSON via AuthService -->
         <div class="flex items-center gap-3 p-2 rounded-xl bg-slate-800/60 border border-slate-700/50">
-          <div class="w-8 h-8 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 flex items-center justify-center font-bold text-xs shrink-0">
-            RS
-          </div>
+          <img
+            [src]="authService.currentUser().avatar"
+            [alt]="authService.currentUser().name"
+            class="w-8 h-8 rounded-full object-cover ring-1 ring-slate-600 shrink-0"
+          />
           @if (isOpen()) {
             <div class="flex flex-col truncate">
-              <span class="text-xs font-semibold text-white truncate">Rahul Sharma</span>
-              <span class="text-[10px] text-slate-400">Software Architect</span>
+              <span class="text-xs font-semibold text-white truncate">{{ authService.currentUser().name }}</span>
+              <span class="text-[10px] text-indigo-400 font-medium capitalize">{{ authService.currentUser().role }}</span>
             </div>
           }
         </div>
@@ -86,4 +90,5 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 export class SidebarComponent {
   isOpen = input<boolean>(true);
   toggleCollapse = output<void>();
+  readonly authService = inject(AuthService);
 }

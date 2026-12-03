@@ -1,5 +1,22 @@
 [
   {
+    "id": "usr-1",
+    "firstName": "Sarah",
+    "lastName": "Connor",
+    "email": "sarah.connor@emppulse.com",
+    "phone": "+1 555 019 9876",
+    "departmentId": "dept-1",
+    "departmentName": "Engineering",
+    "jobTitle": "System Administrator",
+    "salary": 160000,
+    "status": "Active",
+    "joinDate": "2020-01-01",
+    "avatar": "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80",
+    "role": "ADMIN",
+    "skills": ["Security", "Kubernetes", "DevOps", "Infrastructure"],
+    "bio": "Enterprise system administrator managing organizational access and workforce permissions."
+  },
+  {
     "id": "emp-101",
     "firstName": "Aarav",
     "lastName": "Patel",
@@ -12,6 +29,7 @@
     "status": "Active",
     "joinDate": "2021-03-15",
     "avatar": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80",
+    "role": "EMPLOYEE",
     "skills": ["Angular", ".NET Core", "C#", "Microservices", "Docker", "PostgreSQL"],
     "bio": "Specializes in building distributed cloud architectures and scalable enterprise SPAs."
   },
@@ -28,6 +46,7 @@
     "status": "Active",
     "joinDate": "2022-06-01",
     "avatar": "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80",
+    "role": "EMPLOYEE",
     "skills": ["Figma", "Design Systems", "Prototyping", "User Research", "Tailwind CSS"],
     "bio": "Leads the design system initiative, obsessing over accessibility and micro-interactions."
   },
@@ -44,6 +63,7 @@
     "status": "Active",
     "joinDate": "2022-09-12",
     "avatar": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80",
+    "role": "EMPLOYEE",
     "skills": [".NET 8", "Entity Framework", "SQL Server", "RabbitMQ", "Redis"],
     "bio": "High-throughput API designer and database optimization specialist."
   },
@@ -60,6 +80,7 @@
     "status": "Active",
     "joinDate": "2020-01-20",
     "avatar": "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150&auto=format&fit=crop&q=80",
+    "role": "HR",
     "skills": ["Talent Strategy", "Employee Relations", "Compensation & Benefits", "Leadership"],
     "bio": "Fostering inclusive workplace cultures and building high-performance engineering teams."
   },
@@ -76,6 +97,7 @@
     "status": "On Leave",
     "joinDate": "2023-02-14",
     "avatar": "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80",
+    "role": "EMPLOYEE",
     "skills": ["Playwright", "Cypress", "Jasmine/Karma", "CI/CD Pipelines", "TypeScript"],
     "bio": "Automates end-to-end regression pipelines and ensures zero-defect software releases."
   },
@@ -92,6 +114,7 @@
     "status": "Active",
     "joinDate": "2021-11-05",
     "avatar": "https://images.unsplash.com/photo-1580489944761-15a19d654956?w=150&auto=format&fit=crop&q=80",
+    "role": "EMPLOYEE",
     "skills": ["Financial Modeling", "Corporate Compliance", "SaaS Metrics", "ERP Systems"],
     "bio": "Manages capital allocation, financial reporting, and enterprise runway forecasting."
   },
@@ -108,6 +131,7 @@
     "status": "Active",
     "joinDate": "2019-08-01",
     "avatar": "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=150&auto=format&fit=crop&q=80",
+    "role": "EMPLOYEE",
     "skills": ["Enterprise B2B", "Go-to-Market", "Negotiation", "Strategic Alliances"],
     "bio": "Drives strategic commercial expansions and key client relationship frameworks."
   },
@@ -124,6 +148,7 @@
     "status": "Inactive",
     "joinDate": "2023-08-10",
     "avatar": "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=150&auto=format&fit=crop&q=80",
+    "role": "EMPLOYEE",
     "skills": ["Angular Signals", "RxJS", "Tailwind CSS", "NgRx", "Jest"],
     "bio": "Passionate about reactive web performance and zoneless change detection in Angular."
   }

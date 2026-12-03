@@ -4,7 +4,7 @@ import { Observable, of, delay, tap, catchError, map } from 'rxjs';
 import { Employee, Department, DashboardStats, EmployeeFilter } from '../models/employee.model';
 import { EmployeeService } from './employee.service';
 
-const STORAGE_KEY = 'emp_mgmt_data_v1';
+const STORAGE_KEY = 'emp_mgmt_data_v2';
 
 @Injectable({
   providedIn: 'root',

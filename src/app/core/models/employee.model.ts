@@ -1,3 +1,5 @@
+export type UserRole = 'ADMIN' | 'HR' | 'EMPLOYEE';
+
 export interface Employee {
   id: string;
   firstName: string;
@@ -13,6 +15,7 @@ export interface Employee {
   avatar: string;
   skills: string[];
   bio: string;
+  role?: UserRole;
 }
 
 export interface Department {
